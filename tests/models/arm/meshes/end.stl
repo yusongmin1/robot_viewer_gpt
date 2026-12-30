@@ -1,0 +1,30 @@
+solid test
+facet normal 0 0 -1
+ outer loop
+ vertex -.5 -.5 0
+ vertex -.5 .5 0
+ vertex .5 0 0
+ endloop
+endfacet
+facet normal -.89 0 .45
+ outer loop
+ vertex -.5 .5 0
+ vertex -.5 -.5 0
+ vertex 0 0 1
+ endloop
+endfacet
+facet normal .44 .88 .22
+ outer loop
+ vertex .5 0 0
+ vertex -.5 .5 0
+ vertex 0 0 1
+ endloop
+endfacet
+facet normal .44 -.88 .22
+ outer loop
+ vertex -.5 -.5 0
+ vertex .5 0 0
+ vertex 0 0 1
+ endloop
+endfacet
+endsolid test

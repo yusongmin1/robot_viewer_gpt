@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data: blob:; connect-src data: blob:; worker-src blob:">
+<title>RoboView · 机器人可视化</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <button id="avatar" aria-label="切换龙娘头像" title="切换 GPT 龙娘头像"><img alt="GPT 龙娘"></button>
+    RoboView
+  </div>
+  <span class="head-divider"></span><span class="subtitle">机器人可视化</span>
+  <div class="spacer"></div>
+  <button class="icon-button" id="help" title="使用帮助" aria-label="使用帮助"><i data-i="CircleHelp"></i></button>
+  <span class="head-divider small"></span>
+  <button class="button" id="shot" title="导出当前视图为 PNG"><i data-i="Camera"></i><span>截图</span></button>
+  <button class="button primary" id="import"><i data-i="Upload"></i>导入模型</button>
+  <button class="icon-button" id="togglePanel" aria-label="场景和关节设置"><i data-i="SlidersHorizontal"></i></button>
+</header>
+<main>
+  <section id="viewport" aria-label="机器人三维视窗">
+    <canvas id="view" aria-label="三维模型，可拖动旋转、缩放或平移"></canvas>
+    <canvas id="dimensions" aria-hidden="true" hidden></canvas>
+    <div id="modelInfo" hidden>
+      <div class="model-heading">
+        <button id="switchModel" aria-label="切换模型" title="切换模型"><span id="robotName"></span><i data-i="ChevronDown"></i></button>
+        <span class="format" id="format"></span>
+      </div>
+      <div class="meta"><i data-i="Box"></i><span id="links"></span><b></b><i data-i="Waypoints"></i><span id="joints"></span><button id="count" hidden></button></div>
+    </div>
+    <div id="inspectionTools" role="group" aria-label="模型显示" hidden>
+      <button id="treeToggle" aria-pressed="false" title="查看连杆与关节层级"><i data-i="ListTree"></i>结构树</button>
+      <span class="separator"></span>
+      <button data-layer="visual"><i data-i="Eye"></i>外观</button>
+      <button data-layer="collision"><i data-i="Boxes"></i>碰撞体</button>
+      <span class="separator"></span>
+      <button data-layer="frames"><i data-i="Axis3D"></i>坐标系</button>
+      <button data-layer="jointAxes"><i data-i="MoveDiagonal"></i>关节轴</button>
+      <span class="separator"></span>
+      <button data-layer="com"><i data-i="Target"></i>质心</button>
+      <button data-layer="inertia"><i data-i="Cuboid"></i>惯量</button>
+      <span class="separator"></span>
+      <button id="distanceToggle" aria-pressed="false" title="测量两个连杆原点之间的距离"><i data-i="Ruler"></i>测距</button>
+      <button id="heightToggle" aria-pressed="false" title="查看关节离地高度"><i data-i="ArrowDownToLine"></i>离地</button>
+      <div id="layerInfo">
+        <label id="boxLegend" hidden>惯量盒<select id="inertiaLink" aria-label="显示惯量盒的连杆"></select></label>
+        <div id="massLegend" hidden>
+          <span id="linkMarker">连杆质心</span><span id="totalMarker">总质心</span><output id="massValue"></output>
+        </div>
+      </div>
+    </div>
+    <div id="gizmo" aria-label="快捷视角">
+      <svg viewBox="0 0 104 104" fill="none" stroke-width="2.4" stroke-linecap="round">
+        <line x1="52" y1="52" class="x"></line><line x1="52" y1="52" class="y"></line><line x1="52" y1="52" class="z"></line>
+        <g opacity=".48"><line x1="52" y1="52" class="x"></line><line x1="52" y1="52" class="y"></line><line x1="52" y1="52" class="z"></line></g>
+      </svg>
+      <button class="x">X</button><button class="y">Y</button><button class="z">Z</button>
+      <button class="x neg" aria-label="负 X 轴"></button><button class="y neg" aria-label="负 Y 轴"></button><button class="z neg" aria-label="负 Z 轴"></button>
+    </div>
+    <section id="linkInfo" aria-label="已选连杆" hidden>
+      <div class="link-identity">
+        <strong id="linkName"></strong><span id="linkMass"></span>
+        <span id="linkParent"></span>
+      </div>
+      <div class="link-drive">
+        <div><span id="linkType"></span><span id="linkJoint"></span><select id="linkDriver" aria-label="拖拽控制关节" hidden></select></div>
+        <div><output id="linkValue"></output><span id="linkLimits"></span></div>
+      </div>
+      <button id="closeLink" title="取消选择" aria-label="关闭连杆信息"><i data-i="X"></i></button>
+    </section>
+    <div id="readout" hidden>
+      <button id="measureDetails" title="打开测量详情"><span id="measureNames"></span><strong id="measureValue"></strong></button>
+      <button id="stopMeasure" aria-label="结束测量" title="结束测量"><i data-i="X"></i></button>
+    </div>
+    <div class="tools" role="group" aria-label="视图工具">
+      <button id="orbit" data-tip="旋转视图" aria-pressed="true"><i data-i="Orbit"></i></button>
+      <button id="pan" data-tip="平移视图" aria-pressed="false"><i data-i="Hand"></i></button>
+      <span></span>
+      <button id="zoomIn" data-tip="放大"><i data-i="ZoomIn"></i></button>
+      <button id="zoomOut" data-tip="缩小"><i data-i="ZoomOut"></i></button>
+      <button id="home" data-tip="重置视角 (F)"><i data-i="Scan"></i></button>
+      <span></span>
+      <button id="auto" data-tip="自动环绕" aria-pressed="false"><i data-i="Rotate3d"></i></button>
+      <button id="expand" data-tip="全屏视图"><i data-i="Maximize"></i></button>
+    </div>
+    <div id="notice" role="alert" hidden><i data-i="CircleAlert"></i><span></span><button aria-label="关闭"><i data-i="X"></i></button></div>
+    <div id="busy" role="status"><div class="spinner"></div><span>正在加载 Go2…</span></div>
+  </section>
+  <aside id="inspector">
+    <nav aria-label="控制面板">
+      <button data-tab="scene" aria-pressed="true"><i data-i="Layers3"></i>场景设置</button>
+      <button data-tab="articulation" aria-pressed="false"><i data-i="SlidersHorizontal"></i>关节控制</button>
+      <button data-tab="structure" aria-pressed="false"><i data-i="ListTree"></i>结构树</button>
+      <button id="closePanel" aria-label="收起面板"><i data-i="X"></i></button>
+    </nav>
+    <div class="scroll" id="scene">
+      <section class="block">
+        <div class="section-title"><h2>场景背景</h2><button class="mini" id="reset" title="重置场景设置"><i data-i="RotateCcw"></i>重置</button></div>
+        <div id="presets"></div>
+        <button id="image" class="button full"><i data-i="ImagePlus"></i><span>自定义背景</span></button>
+        <div class="terrain-controls">
+          <label for="terrain">地形
+            <select id="terrain">
+              <option value="flat">平地（默认）</option>
+              <optgroup label="训练地形">
+                <option value="cross_slope">十字斜坡</option>
+                <option value="cross_stairs">十字楼梯</option>
+                <option value="race_track">障碍赛道</option>
+              </optgroup>
+              <optgroup label="跑酷地形">
+                <option value="climb">跑酷 · 高台 Climb</option>
+                <option value="gap">跑酷 · 沟壑 Gap</option>
+              </optgroup>
+              <optgroup label="综合地形">
+                <option value="scene">综合训练场</option>
+              </optgroup>
+            </select>
+          </label>
+          <label id="placeRow" for="place" hidden><span id="placeLabel">难度</span>
+            <select id="place"></select>
+          </label>
+          <div id="terrainViews" role="group" aria-label="地形视角" hidden>
+            <button data-view="robot">机器人</button>
+            <button data-view="local">局部</button>
+            <button data-view="overview">全景</button>
+          </div>
+        </div>
+      </section>
+      <section class="block display">
+        <div class="section-title"><h2>显示选项</h2></div>
+        <div id="switches"></div>
+        <div class="light">
+          <label for="light"><i data-i="Sun"></i>光照强度</label>
+          <input type="range" id="light" min="0" max="200" step="1" value="100">
+          <output id="lightValue" for="light">100%</output>
+        </div>
+      </section>
+    </div>
+    <div class="scroll" id="articulation" hidden>
+      <section class="block" id="motion">
+        <div class="section-title"><h2>动作回放</h2><span>Go2 · 50 Hz</span></div>
+        <div class="motion-row">
+          <button id="play" aria-label="播放动作" class="button primary"><i data-i="Play"></i></button>
+          <select aria-label="选择动作" id="track"><option value="front">前空翻</option><option value="back">后空翻</option></select>
+          <select aria-label="播放速度" id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25" selected>0.25×</option></select>
+        </div>
+        <input type="range" min="0" max="75" step="1" value="0" id="scrub" aria-label="回放位置">
+        <div class="timing"><span id="elapsed">0.00 s</span><span>1.50 s</span></div>
+      </section>
+      <section class="block pose">
+        <div class="pose-heading">
+          <h2>关节姿态</h2>
+          <div id="angleUnits" role="group" aria-label="旋转关节单位">
+            <button data-unit="deg" aria-pressed="true">角度 °</button>
+            <button data-unit="rad" aria-pressed="false">弧度 rad</button>
+          </div>
+          <button class="mini" id="resetPose"><i data-i="RotateCcw"></i>复位</button>
+        </div>
+        <div id="sliders"></div>
+      </section>
+    </div>
+    <section id="structure" hidden>
+      <div class="measure-head">
+        <div id="measureModes">
+          <button id="linkMode" aria-pressed="true">连杆测距</button>
+          <button id="jointMode" aria-pressed="false">关节离地</button>
+          <select id="lengthUnit" aria-label="长度单位"><option>m</option><option>cm</option><option>mm</option></select>
+        </div>
+        <div id="endpoints">
+          <label>A<select id="fromLink" aria-label="起点连杆"></select></label>
+          <label>B<select id="toLink" aria-label="终点连杆"></select></label>
+          <p id="pairHint">选择两个连杆，测量坐标原点间距</p>
+        </div>
+        <div id="jointOptions" hidden>
+          <p>沿竖直方向测到下方地形表面</p>
+          <div><button id="allHeights">全选</button><button id="noHeights">清空</button></div>
+        </div>
+      </div>
+      <div id="hierarchy" class="scroll" aria-label="连杆层级"></div>
+      <div id="heights" class="scroll" hidden></div>
+      <div id="measureSummary"><div id="delta"></div><button id="measureAction" class="button primary">开始测距</button></div>
+    </section>
+    <div class="foot-drop">
+      <button id="dropFolder" title="点击选择模型文件夹">
+        <i data-i="FolderUp"></i>
+        <span>拖入文件或文件夹<small>URDF · MJCF / XML · ZIP</small></span>
+      </button>
+    </div>
+  </aside>
+</main>
+<footer>
+  <div class="hints">
+    <span><svg viewBox="0 0 18 22"><rect x="2" y="1" width="14" height="20" rx="7"/><path d="M9 1v9H2V8a7 7 0 0 1 7-7Z"/></svg><span id="leftHint">左键旋转</span></span>
+    <span><svg viewBox="0 0 18 22"><rect x="2" y="1" width="14" height="20" rx="7"/><path d="M9 1v9h7V8a7 7 0 0 0-7-7Z"/></svg><span id="rightHint">右键平移</span></span>
+    <span><svg viewBox="0 0 18 22"><rect x="2" y="1" width="14" height="20" rx="7"/><rect x="8" y="5" width="2" height="6" fill="currentColor" rx="1"/></svg>滚轮缩放</span>
+  </div>
+  <span id="touchHint">单指旋转 · 双指平移或缩放</span>
+  <div class="spacer"></div>
+  <button id="fileStatus" aria-label="查看模型文件列表"><i data-i="FileCode2"></i><span></span></button>
+  <span class="head-divider"></span>
+  <span class="status"><b></b><span id="status">准备中</span></span>
+</footer>
+<dialog id="modal">
+  <div class="dialog-heading"><h2 id="modalTitle"></h2><button class="icon-button" id="close" aria-label="关闭"><i data-i="X"></i></button></div>
+  <section id="picker" hidden>
+    <div id="pickzone">
+      <i data-i="FolderInput"></i>
+      <h3>拖入模型文件或整个文件夹</h3>
+      <p>URDF、MuJoCo XML、MJCF 或 ZIP</p>
+      <div class="choices"><button class="button primary" id="chooseFiles"><i data-i="Files"></i>选择文件</button>
+      <button class="button" id="chooseFolder"><i data-i="FolderOpen"></i>选择文件夹</button></div>
+    </div>
+    <p>模型引用了网格、贴图或其他 XML 时，请拖入包含这些资源的上级文件夹。所有文件仅在浏览器本地读取。</p>
+  </section>
+  <section id="library" hidden><div id="modelList"></div><button class="button full" id="add"><i data-i="FolderOpen"></i>打开其他模型</button></section>
+  <section id="avatars" hidden><div id="avatarList"></div><p>点击头像即可替换左上角图标，选择会保存在当前浏览器。</p></section>
+  <section id="guide" hidden>
+    <h3>导入本地模型</h3>
+    <p>把文件、文件夹或 ZIP 直接拖到网页任意位置。查看器会递归识别 URDF 和 MuJoCo XML，自动打开首个可用模型。点击左上角模型名切换同一目录中的其他模型。</p>
+    <p>网格和贴图请连同模型一起拖入，并保留目录结构。支持常见的 package:// 路径、相对路径和 MuJoCo include。文件留在本机，刷新页面后重新加载内置示例。</p>
+    <h3>调整视图</h3>
+    <p>拖动旋转，右键平移，滚轮缩放。点击右上角的 X、Y、Z 切换视角，按 F 回到初始视角。双击视窗也能复位镜头。</p>
+    <h3>查看模型结构</h3>
+    <p>视窗顶部的选项可同时开启。打开「碰撞体」后关闭「外观」，即可单独查看青色碰撞几何。「坐标系」用红、绿、蓝分别表示连杆的 X、Y、Z 轴。「关节轴」用橙色箭头标出旋转轴，用双向箭头标出滑动方向。</p>
+    <p>「质心」用黄点表示连杆质心，用黄黑圆标表示总质心，按有效质量加权计算。「惯量」显示与各连杆质量和转动惯量相同的均匀长方体。可在下拉框中单独选择连杆，关闭「外观」查看实体惯量盒。缺少相应数据时选项会变灰。</p>
+    <h3>结构树与测量</h3>
+    <p>打开「结构树」查看连杆与关节，点击箭头折叠分支。点击两个连杆名或用 A、B 下拉框测量原点间直线距离。切到「离地」可勾选一个或多个关节，沿竖直方向测到下方的地形或平地。标注随姿态更新，点击底部读数可返回详情，点 × 结束。</p>
+    <h3>地形与背景</h3>
+    <p>「场景设置」中的地形和背景可自由组合。跑酷路线可选 0–9 级，综合训练场可选择区域。选定后机器人定位在该处，关节姿态保持不变。用「全景」查看完整路线，「局部」观察周围障碍。</p>
+    <h3>检查姿态</h3>
+    <p>单击连杆查看底部信息，按住左键拖动连杆可调整对应关节。固定末端会控制最近的可动上级关节。拖动时按 Esc 撤销，单击空白处取消选择。按住 Shift 拖动可直接操作镜头。</p>
+    <p>在「关节控制」里拖动滑条或输入数值，两者会实时同步。旋转关节可切换角度或弧度，滑动关节使用米。按回车确认，按 Esc 撤销本次输入。超出范围的数值会限制在关节上下限内。</p>
+    <p>内置 Go2 可按 50 Hz 规划数据播放前后空翻。查看器展示运动学姿态，不执行动力学仿真。</p>
+    <button id="licensesButton" class="mini">第三方许可</button>
+  </section>
+  <section id="legal" hidden><pre></pre></section>
+</dialog>
+<input type="file" id="files" multiple hidden>
+<input type="file" id="folder" webkitdirectory multiple hidden>
+<input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+<div id="dropOverlay" hidden><div><i data-i="FolderInput"></i><strong>松开即可加载模型</strong><p>自动查找文件夹中的 URDF 和 MJCF</p></div></div>
+<!-- LICENSES -->
+<!-- BUNDLE -->
+</body>
+</html>

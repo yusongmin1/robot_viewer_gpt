@@ -1,0 +1,5 @@
+<mujoco model="Slider">
+  <compiler meshdir="meshes" />
+  <asset><mesh file="tip.obj"/></asset>
+  <include file="parts/robot.xml"/>
+</mujoco>

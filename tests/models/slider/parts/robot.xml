@@ -1,0 +1,9 @@
+<mujocoinclude>
+  <worldbody>
+    <geom type="box" size=".6 .1 .05" rgba=".8 .9 1 1"/>
+    <body pos="0 0 .05">
+      <joint name="travel" type="slide" axis="1 0 0" limited="true" range="-.35 .35"/>
+      <geom type="mesh" mesh="tip" rgba=".2 .8 .75 1"/>
+    </body>
+  </worldbody>
+</mujocoinclude>

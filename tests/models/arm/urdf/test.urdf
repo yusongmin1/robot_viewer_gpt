@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<robot name="演示机械臂">
+  <material name="gold"><color rgba="0.98 0.55 0.08 1"/></material>
+  <link name="base"><visual>
+    <geometry><cylinder length=".12" radius=".25"/></geometry>
+  </visual></link>
+  <link name="arm">
+    <visual>
+      <origin xyz="0 0 .26"/>
+      <geometry><box size=".13 .12 .52"/></geometry>
+      <material name="gold"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 .52"/>
+      <geometry><mesh filename="package://arm/meshes/end.stl" scale=".2 .2 .2"/></geometry>
+      <material name="mint"><color rgba=".19 .87 .74 1"/></material>
+    </visual>
+  </link>
+  <joint name="shoulder" type="revolute">
+    <parent link="base"/><child link="arm"/>
+    <origin xyz="0 0 .06" rpy="0 .25 0"/><axis xyz="0 1 0"/><limit lower="-1.2" upper="1.2" effort="5" velocity="2"/>
+  </joint>
+</robot>
